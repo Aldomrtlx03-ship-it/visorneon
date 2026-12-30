@@ -65,6 +65,17 @@ textarea{width:100%;min-height:82px;resize:vertical;background:var(--bg);border:
 #fonts button[aria-pressed=true]{background:var(--on);color:var(--onink)}
 #drop{display:grid;place-items:center;gap:4px;text-align:center;min-height:110px;border:2px dashed var(--line);border-radius:14px;padding:16px;cursor:pointer;margin:0}
 #drop:focus-within{outline:3px solid var(--red)}
+#keepsw{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 10px 8px 14px;border-radius:12px;background:var(--soft);font-weight:700;text-align:left}
+#keepsw i{flex:none;width:56px;height:32px;border-radius:16px;background:var(--line);position:relative;transition:background .15s}
+#keepsw i::after{content:"";position:absolute;inset:3px auto 3px 3px;width:26px;border-radius:50%;background:#fff;transition:transform .15s}
+#keepsw[aria-checked=true] i{background:var(--red)}#keepsw[aria-checked=true] i::after{transform:translateX(24px)}
+#vname,#vq{width:100%;min-height:44px;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font-size:18px}
+#undo{display:flex;justify-content:space-between;align-items:center;gap:12px}#undot{overflow-wrap:anywhere}
+#vecs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.vec{position:relative}.vec .o{width:100%;display:block;font-size:14px;line-height:1.25}
+.vec img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#191315;border-radius:12px;border:4px solid transparent;margin-bottom:4px}
+.vec .o[aria-pressed=true] img{border-color:var(--red)}.vec .o span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vec .x{position:absolute;right:0;top:0;width:44px;height:44px;display:grid;place-items:center}.vec .x::before{content:"×";width:28px;height:28px;border-radius:50%;background:#fff;color:#1c1416;font-size:20px;line-height:27px;text-align:center}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 </style>
 <div id="panel">
@@ -73,7 +84,7 @@ textarea{width:100%;min-height:82px;resize:vertical;background:var(--bg);border:
 <button role="tab" id="t0" aria-controls="p0" aria-selected="true">Letrero</button><button role="tab" id="t1" aria-controls="p1" aria-selected="false">Color</button><button role="tab" id="t2" aria-controls="p2" aria-selected="false">Fondo</button><button role="tab" id="t3" aria-controls="p3" aria-selected="false">Ajustes</button><button role="tab" id="t4" aria-controls="p4" aria-selected="false">Precio</button>
 </div>
 <section id="p0" role="tabpanel" aria-labelledby="t0">
-<div class="seg" id="mode"><button class="b" data-v="text">Escribir</button><button class="b" data-v="file">Subir SVG o PNG</button></div>
+<div class="seg" id="mode"><button class="b" data-v="text">Escribir</button><button class="b" data-v="file">Vector o imagen</button></div>
 <div id="mtext" style="display:grid;gap:16px">
 <div><label for="txt">Palabra o frase</label><textarea id="txt" maxlength="120" spellcheck="false"></textarea><p class="hint">Usa Enter para pasar a otro renglón.</p></div>
 <div><span class="lab">Tipografía</span><div id="fonts"></div></div>
@@ -81,6 +92,16 @@ textarea{width:100%;min-height:82px;resize:vertical;background:var(--bg);border:
 <div id="mfile" style="display:grid;gap:12px" hidden>
 <label id="drop"><span id="fname">Elegir archivo del letrero</span><span class="hint" style="font-weight:400">SVG, PNG o JPG. Los SVG de corte se leen con todo y su base.</span><input class="vh" type="file" id="logo" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp"></label>
 <button class="b" id="nobg" aria-pressed="true">Quitar el fondo liso del archivo</button>
+<div id="keepbox" style="display:grid;gap:10px" hidden>
+<button id="keepsw" role="switch" aria-checked="false"><span>Guardar en mi catálogo</span><i></i></button>
+<p class="hint" id="keephint"></p>
+<div id="keepmore" style="display:grid;gap:10px" hidden><div><label for="vname">Nombre en el catálogo</label><input id="vname" maxlength="60" autocomplete="off"></div><button class="b" id="vupd">Guardar color y medidas de ahora</button></div>
+</div>
+<div id="undo" role="status" hidden><span id="undot"></span><button class="b" id="undob">Deshacer</button></div>
+<div id="cat" style="display:grid;gap:10px"><span class="lab" id="catt" style="margin:0"></span>
+<input id="vq" type="search" placeholder="Buscar por nombre" aria-label="Buscar en mi catálogo" hidden>
+<div id="vecs"></div><p class="hint" id="cath"></p>
+<div class="seg"><button class="b" id="vexp">Descargar respaldo</button><label class="b pick">Abrir respaldo<input class="vh" type="file" id="vimp" accept=".json,application/json"></label></div></div>
 </div>
 <div><span class="lab">Forma del neón</span><div class="seg" id="shape"><button class="b" data-v="fill">Como viene</button><button class="b" data-v="line">Solo contorno</button></div></div>
 </section>
@@ -160,7 +181,7 @@ const BGS=[['sala','Sala',[.5,.36]],['negocio','Negocio',[.5,.33]],['evento','Ev
  ['e1223b0b75ab8accefe052aa3efeb111','Fachada negra',[.5,.4]],
  ['bbbdea3368cb7c6227af3358b7cfa830','Urbano',[.5,.35]]];
 const RNG=[['size','Tamaño del letrero',15,100,'%'],['fat','Grosor de la manguera',0,20,''],['glow','Fuerza de la luz',30,170,'%'],['amb','Luz del lugar',5,100,'%'],['rot','Giro',-45,45,'°']];
-const base0={mode:'text',txt:'Buenas\nvibras',font:'Pacifico',cols:['#ff35ad','#ffc67a'],ci:-1,logoCol:'#ff35ad',orig:false,nobg:true,shape:'fill',base:'none',fmt:1350,bg:1,size:62,fat:0,glow:100,amb:34,rot:0,on:true,pos:BGS.map(b=>[...b[2]]),logo:null,logoName:'',logoBase:null,cut:null,pcols:[],pi:-1,cm:50,lab:false};
+const base0={mode:'text',txt:'Buenas\nvibras',font:'Pacifico',cols:['#ff35ad','#ffc67a'],ci:-1,logoCol:'#ff35ad',orig:false,nobg:true,shape:'fill',base:'none',fmt:1350,bg:1,size:62,fat:0,glow:100,amb:34,rot:0,on:true,pos:BGS.map(b=>[...b[2]]),logo:null,logoName:'',logoBase:null,vid:'',cut:null,pcols:[],pi:-1,cm:50,lab:false};
 let st={...base0};
 const load=o=>{if(o&&typeof o==='object')for(const k in base0)if(k in o&&(base0[k]===null||typeof o[k]===typeof base0[k]))st[k]=o[k];
  st.pos=base0.pos.map((p,i)=>[...(st.pos[i]||p)]);if(!BGS[st.bg])st.bg=base0.bg};
@@ -277,7 +298,7 @@ const lineList=()=>st.txt.split('\n').slice(0,6);
 const curCol=()=>st.mode==='file'?(st.cut?st.pcols[Math.max(0,st.pi)]:st.orig?'':st.logoCol):st.cols[Math.max(0,st.ci)];
 function fixCols(){const n=st.txt.split('\n').length;while(st.cols.length<n)st.cols.push(st.cols[st.cols.length-1]||'#ff35ad');if(st.ci>=n)st.ci=-1}
 function sync(){fixCols();const press=(p,k)=>document.querySelectorAll(`#${p} [data-v]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===String(st[k])));
- press('mode','mode');press('fonts','font');press('shape','shape');press('base','base');const hasB=st.mode==='file'&&!!st.logoBase;$('bfile').hidden=!hasB;$('nobg').hidden=!!st.cut;press('fmt','fmt');
+ press('mode','mode');press('fonts','font');press('shape','shape');press('base','base');const hasB=st.mode==='file'&&!!st.logoBase;$('bfile').hidden=!hasB;$('nobg').hidden=!!st.cut;catSync();press('fmt','fmt');
  const T=st.mode==='text',ls=lineList();$('mtext').hidden=!T;$('mfile').hidden=T;$('nobg').setAttribute('aria-pressed',st.nobg);
  $('fname').textContent=st.logoName?`${st.logoName} (tocar para cambiar)`:'Elegir archivo del letrero';
  const s=(st.txt.split('\n').find(l=>l.trim())||'Neón').trim().slice(0,12);document.querySelectorAll('#fonts button').forEach(b=>b.textContent=s);
@@ -366,9 +387,51 @@ async function takeLogo(f){if(!f)return;try{let src,cut=null,vb=null;
   cut=cutFile(x,v);vb=v;if(cut){while(s.firstChild)s.firstChild.remove();const e=x.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('d',cut.tube);e.setAttribute('fill','#000');e.setAttribute('fill-rule','evenodd');s.append(e)}
   const k=1200/Math.max(v[2],v[3]);s.setAttribute('width',v[2]*k);s.setAttribute('height',v[3]*k);src=await asURL(new Blob([new XMLSerializer().serializeToString(x)],{type:'image/svg+xml'}))}
  else{const u=URL.createObjectURL(f),i=await getImg(u),k=Math.min(1,1200/Math.max(i.naturalWidth,i.naturalHeight)),c=mk(i.naturalWidth*k,i.naturalHeight*k);cx(c).drawImage(i,0,0,c.width,c.height);src=c.toDataURL('image/png');URL.revokeObjectURL(u)}
- await setLogo(src);st.logo=src;st.logoName=f.name;st.mode='file';const had=!!st.logoBase;st.cut=cut?{ps:cut.ps,vb}:null;st.pcols=cut?cut.ps.map(()=>st.logoCol):[];st.pi=-1;st.logoBase=cut?.base?{d:cut.base,vb}:null;if(st.logoBase){st.base='file';st.orig=false}else if(had&&st.base==='file')st.base='none';sync();clearTimeout(bt);build();if(st.cut&&sign){st.cm=Math.round(fitCm());sync()}real();draw();keep();
+ await setLogo(src);st.logo=src;st.vid='';st.logoName=f.name;st.mode='file';const had=!!st.logoBase;st.cut=cut?{ps:cut.ps,vb}:null;st.pcols=cut?cut.ps.map(()=>st.logoCol):[];st.pi=-1;st.logoBase=cut?.base?{d:cut.base,vb}:null;if(st.logoBase){st.base='file';st.orig=false}else if(had&&st.base==='file')st.base='none';sync();clearTimeout(bt);build();if(st.cut&&sign){st.cm=Math.round(fitCm());sync()}real();draw();keep();
  if(!sign)say('No encontré ningún trazo en ese archivo. Prueba apagando "Quitar el fondo liso del archivo".')}
  catch{say('No pude abrir ese archivo. Prueba con otro SVG, PNG o JPG.')}}
+/* Catálogo de vectores: se guarda en este aparato (IndexedDB) */
+const VF=['logo','logoName','logoBase','cut','pcols','logoCol','orig','nobg','shape','base','fat','cm'];
+let vecs=[],gone=null,vdbp=null,busy=false;
+const vdb=()=>vdbp||(vdbp=new Promise((ok,no)=>{const q=indexedDB.open('neon-catalogo',1);q.onupgradeneeded=()=>q.result.createObjectStore('v',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}).catch(e=>{vdbp=null;throw e}));
+const vtx=async(m,fn)=>{const d=await vdb();return new Promise((ok,no)=>{const t=d.transaction('v',m),q=fn(t.objectStore('v'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const vput=v=>vtx('readwrite',o=>o.put(v)),vsort=()=>vecs.sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true})),cur=()=>vecs.find(v=>v.id===st.vid);
+const vfail=()=>say('No se pudo guardar en este navegador. Revisa que no estés en modo privado y que haya espacio libre.',8000);
+function thumb(){const c=mk(240,240),g=cx(c),k=216/Math.max(sign.cw,sign.ch);g.fillStyle='#191315';g.fillRect(0,0,240,240);g.imageSmoothingQuality='high';g.drawImage(sign.T,120-sign.w*k/2,120-sign.h*k/2,sign.w*k,sign.h*k);return c.toDataURL('image/jpeg',.85)}
+const snap=()=>{clearTimeout(bt);build();if(!sign)throw 0;return{data:JSON.parse(JSON.stringify(Object.fromEntries(VF.map(k=>[k,st[k]])))),img:thumb()}};
+function catSync(){const v=cur(),has=!!st.logo;$('keepbox').hidden=!has;$('keepsw').setAttribute('aria-checked',!!v);$('keepmore').hidden=!v;
+ $('keephint').textContent=v?'Guardado. Lo encuentras abajo, en tu catálogo.':'Apagado: este archivo no se queda en tu catálogo. Úsalo así para los personalizados.';
+ if(v&&document.activeElement!==$('vname'))$('vname').value=v.name;
+ document.querySelectorAll('#vecs .o').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===st.vid))}
+function catShow(){const q=$('vq').value.trim().toLowerCase();$('vq').hidden=vecs.length<7&&!q;$('catt').textContent=`Mi catálogo (${vecs.length})`;$('vexp').hidden=!vecs.length;
+ const l=vecs.filter(v=>v.name.toLowerCase().includes(q));
+ $('vecs').replaceChildren(...l.map(v=>{const d=document.createElement('div'),o=document.createElement('button'),i=new Image,n=document.createElement('span'),x=document.createElement('button');d.className='vec';o.className='o';o.dataset.id=v.id;i.src=v.img;i.alt='';n.textContent=v.name;o.append(i,n);o.onclick=()=>vopen(v);x.className='x';x.setAttribute('aria-label','Quitar '+v.name+' del catálogo');x.onclick=()=>vdel(v);d.append(o,x);return d}));
+ $('cath').textContent=!vecs.length?'Aquí aparecen los vectores que guardes, para abrirlos con un toque.':!l.length?'Ninguno tiene ese nombre.':'Se guardan solo en este aparato y navegador. Descarga un respaldo de vez en cuando para no perderlos o para pasarlos a otro.';catSync()}
+async function vopen(v){try{await setLogo(v.data.logo)}catch{return say('No pude abrir ese vector.')}
+ for(const k of VF)if(k in v.data)st[k]=JSON.parse(JSON.stringify(v.data[k]));st.vid=v.id;st.mode='file';st.pi=-1;clearTimeout(bt);sync();build();real();draw();keep()}
+async function vdel(v){try{await vtx('readwrite',o=>o.delete(v.id))}catch{return vfail()}
+ vecs=vecs.filter(o=>o.id!==v.id);gone=v;$('undot').textContent=`Quitaste "${v.name}" del catálogo.`;$('undo').hidden=false;catShow()}
+$('undob').onclick=async()=>{const v=gone;if(!v)return;try{await vput(v)}catch{return vfail()}gone=null;$('undo').hidden=true;vecs.push(v);vsort();catShow()};
+$('keepsw').onclick=async()=>{if(busy)return;busy=true;try{const c=cur();if(c)return await vdel(c);
+  if(gone&&gone.id===st.vid){gone=null;$('undo').hidden=true}
+  let s;try{s=snap()}catch{return say('No hay ningún trazo que guardar.')}
+  const v={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),name:(st.logoName.replace(/\.\w+$/,'').trim()||'Vector').slice(0,60),...s};
+  try{await vput(v)}catch{return vfail()}
+  navigator.storage?.persist?.().catch(()=>{});st.vid=v.id;vecs.push(v);vsort();catShow();keep();say('Guardado en tu catálogo.')}finally{busy=false}};
+$('vname').onchange=async()=>{const v=cur(),n=$('vname').value.trim();if(!v)return;if(!n){$('vname').value=v.name;return}try{await vput({...v,name:n})}catch{return vfail()}v.name=n;vsort();catShow()};
+$('vupd').onclick=async()=>{const v=cur();if(!v)return;let s;try{s=snap()}catch{return}try{await vput({...v,...s})}catch{return vfail()}Object.assign(v,s);catShow();say('Color y medidas guardados.')};
+$('vq').oninput=catShow;
+$('vexp').onclick=async()=>{const b=new Blob([JSON.stringify({app:'visorneon',v:1,vectores:vecs})],{type:'application/json'}),n=`catalogo-neon-${new Date().toLocaleDateString('sv')}.json`;
+ if(dl)try{await dl.save({filename:n,data:b});return}catch(e){if(e?.code==='declined')return}
+ const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+/* Un respaldo solo entra si cada dato tiene la forma esperada */
+const vok=v=>{const d=v?.data,S=x=>typeof x==='string',B=x=>Array.isArray(x)&&x.length===4&&x.every(Number.isFinite),I=x=>S(x)&&/^data:image\/[\w+.-]+[;,]/.test(x);
+ return S(v?.id)&&S(v.name)&&I(v.img)&&d&&I(d.logo)&&VF.every(k=>k in d&&(base0[k]===null||typeof d[k]===typeof base0[k]))&&Array.isArray(d.pcols)&&d.pcols.every(S)&&(d.cut===null||(Array.isArray(d.cut?.ps)&&d.cut.ps.every(S)&&B(d.cut.vb)))&&(d.logoBase===null||(S(d.logoBase?.d)&&B(d.logoBase.vb)))};
+$('vimp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let l;try{l=JSON.parse(await f.text()).vectores.filter(vok)}catch{return say('Ese archivo no es un respaldo del catálogo.')}
+ if(!l.length)return say('Ese respaldo no tiene vectores.');
+ let n=0;try{for(const o of l)if(!vecs.some(v=>v.id===o.id)){const v={id:o.id,name:o.name.slice(0,60),data:Object.fromEntries(VF.map(k=>[k,o.data[k]])),img:o.img};await vput(v);vecs.push(v);n++}}catch{vfail()}
+ vsort();catShow();if(n)say(n===1?'Se agregó 1 vector.':`Se agregaron ${n} vectores.`);else say('Ya tenías todos los vectores de ese respaldo.')};
+catShow();vtx('readonly',o=>o.getAll()).then(l=>{vecs=l;vsort();catShow()}).catch(()=>{$('cath').textContent='Este navegador no permite guardar el catálogo. Prueba fuera del modo privado.'});
 $('logo').onchange=e=>{takeLogo(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();takeLogo(e.dataTransfer.files[0])});
 
