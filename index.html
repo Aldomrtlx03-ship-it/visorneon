@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Visualizador de letreros</title>
-<meta name="claude:search" content="Visualizador de letreros neón. Se escribe una frase o se sube un SVG (también de corte CNC) o PNG, se elige color y se ve el letrero prendido o apagado sobre tres escenarios que se pueden cambiar por fotos propias. Calcula medidas, metros de manguera y precio con los costos de cada quien. Guarda la imagen para mandarla al cliente. Simulador, mockup y previsualizador de neón LED.">
+<meta name="claude:search" content="Visualizador de letreros neón. Se escribe una frase o se sube un SVG (también de corte CNC) o PNG, se elige color y se ve el letrero prendido o apagado sobre varios escenarios que se pueden cambiar por fotos propias. Calcula medidas, metros de manguera y precio con los costos de cada quien. Guarda la imagen para mandarla al cliente. Simulador, mockup y previsualizador de neón LED.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Outfit;src:url(fonts/outfit-latin-400-normal.woff2);font-weight:400}
@@ -107,9 +107,9 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red);touch-
 <label id="own"><input type="color" id="pick">Otro color</label>
 </section>
 <section id="p2" role="tabpanel" aria-labelledby="t2" hidden>
-<div id="bgs"></div>
 <div><span class="lab" id="bgname"></span><div class="seg"><label class="b pick">Poner una foto mía<input class="vh" type="file" id="photo" accept="image/*"></label><button class="b" id="restore">Volver al original</button></div></div>
 <p class="hint" id="bghint">La foto reemplaza el fondo que tengas elegido.</p>
+<div id="bgs"></div>
 </section>
 <section id="p3" role="tabpanel" aria-labelledby="t3" hidden>
 <div id="real"><label for="cm">Ancho real del letrero (cm)</label><div id="cmr"><input type="number" id="cm" min="5" max="400" step="1" inputmode="decimal"><button class="b" id="fit">Ajustar a manguera de 6 mm</button></div><p id="need"></p><button class="b" id="lab" aria-pressed="false">Poner las medidas en la imagen</button></div>
@@ -144,11 +144,26 @@ dialog .seg{display:grid}
 const $=i=>document.getElementById(i),W=1080,PAD=90;
 const FONTS=['Pacifico','Sacramento','Yellowtail','Tilt Neon','Comfortaa','Monoton'];
 const COLS=[['Cálido','#ffc67a'],['Blanco','#f1f5ff'],['Amarillo','#ffe11a'],['Naranja','#ff7a12'],['Rojo','#ff1c2b'],['Rosa','#ff35ad'],['Morado','#a43bff'],['Azul','#1c22ff'],['Celeste','#25c8ff'],['Turquesa','#12f0c8'],['Verde','#2dff4a'],['Limón','#b9ff1f']];
-const BGS=[['sala','Sala'],['negocio','Negocio'],['evento','Evento']];
+/* Fondos: [archivo .jpg, nombre, posición inicial del letrero]. Los nuevos van al final: lo guardado se identifica por su número */
+const BGS=[['sala','Sala',[.5,.36]],['negocio','Negocio',[.5,.33]],['evento','Evento',[.5,.36]],
+ ['020438e91f0f26dc7cca425dd26fe577','Recepción azul',[.5,.36]],
+ ['82cc8f973dd8bc28fff14557b64e11f3','Recepción moderna',[.5,.42]],
+ ['b899d8e4f7c4b7447dcdd3bd50881d62','Oficina',[.5,.42]],
+ ['11663371edbf8725e874493dd45c64d8','Madera clara',[.5,.45]],
+ ['9b74f419490ef3775d2f530091c78ee8','Madera natural',[.5,.45]],
+ ['29a4f05f610773bb371a285943cd0879','Madera y planta',[.5,.4]],
+ ['rosa','Pared rosa',[.5,.4]],
+ ['blanco','Rosa claro',[.5,.38]],
+ ['bla1','Pared rústica',[.5,.33]],
+ ['7fede89f00860b72041ce1b77f183710','Pared blanca',[.5,.38]],
+ ['6cc709506d4d7fe21ff2e0b820320bd5','Bloque',[.5,.4]],
+ ['e1223b0b75ab8accefe052aa3efeb111','Fachada negra',[.5,.4]],
+ ['bbbdea3368cb7c6227af3358b7cfa830','Urbano',[.5,.35]]];
 const RNG=[['size','Tamaño del letrero',15,100,'%'],['fat','Grosor de la manguera',0,20,''],['glow','Fuerza de la luz',30,170,'%'],['amb','Luz del lugar',5,100,'%'],['rot','Giro',-45,45,'°']];
-const base0={mode:'text',txt:'Buenas\nvibras',font:'Pacifico',cols:['#ff35ad','#ffc67a'],ci:-1,logoCol:'#ff35ad',orig:false,nobg:true,shape:'fill',base:'none',fmt:1350,bg:1,size:62,fat:0,glow:100,amb:34,rot:0,on:true,pos:[[.5,.36],[.5,.33],[.5,.36]],logo:null,logoName:'',logoBase:null,cut:null,pcols:[],pi:-1,cm:50,lab:false};
+const base0={mode:'text',txt:'Buenas\nvibras',font:'Pacifico',cols:['#ff35ad','#ffc67a'],ci:-1,logoCol:'#ff35ad',orig:false,nobg:true,shape:'fill',base:'none',fmt:1350,bg:1,size:62,fat:0,glow:100,amb:34,rot:0,on:true,pos:BGS.map(b=>[...b[2]]),logo:null,logoName:'',logoBase:null,cut:null,pcols:[],pi:-1,cm:50,lab:false};
 let st={...base0};
-const load=o=>{if(o&&typeof o==='object')for(const k in base0)if(k in o&&(base0[k]===null||typeof o[k]===typeof base0[k]))st[k]=o[k]};
+const load=o=>{if(o&&typeof o==='object')for(const k in base0)if(k in o&&(base0[k]===null||typeof o[k]===typeof base0[k]))st[k]=o[k];
+ st.pos=base0.pos.map((p,i)=>[...(st.pos[i]||p)]);if(!BGS[st.bg])st.bg=base0.bg};
 try{load(JSON.parse(localStorage.getItem('neon1')))}catch{}
 const persist=()=>{try{localStorage.setItem('neon1',JSON.stringify(st))}catch{try{localStorage.setItem('neon1',JSON.stringify({...st,logo:null,mode:'text'}))}catch{}}};
 let tm;const keep=()=>{clearTimeout(tm);tm=setTimeout(persist,300)};
@@ -221,7 +236,7 @@ function build(){sign=null;const art=st.mode==='text'?(st.txt.trim()?textArt():n
  sign={T,core,off,ac,sideOn,sideOff,lum,twr,run,tw,w,h,cw,ch}}
 
 /* Escena */
-const pics=[null,null,null],orig=[null,null,null],mine=[null,null,null];
+const none=()=>BGS.map(()=>null),pics=none(),orig=none(),mine=none();
 const getImg=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
 function cover(g,im,w,h){const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.max(w/iw,h/ih);g.drawImage(im,(w-iw*k)/2,(h-ih*k)/2,iw*k,ih*k)}
 const scl=()=>st.size/100*W/1000;
@@ -372,9 +387,9 @@ $('photo').onchange=async e=>{const f=e.target.files[0],i=st.bg;e.target.value='
  catch{say('La foto se ve aquí, pero no se pudo guardar: al cerrar la página se pierde.',8000)}};
 $('restore').onclick=async()=>{const i=st.bg,old=known[i];if(old){try{const db=await soon(P.db);if(!db)throw 0;await db.doc('fondos/f'+i).delete();known[i]=null;soon(P.as).then(a=>a&&a.delete(old)).catch(()=>{})}catch{return say('No se pudo quitar la foto. Inténtalo otra vez.')}}
  if(orig[i])setBg(i,orig[i],null)};
-const known=[null,null,null];
+const known=none();
 P.db.then(db=>{if(db)db.collection('costos').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='base');if(d&&!dirty){takeCosts(d.data());showCosts();price()}},()=>{})});
-P.db.then(db=>{if(!db)return;db.collection('fondos').onSnapshot(s=>{const now=[null,null,null];s.docs.forEach(d=>{const m=/^f([012])$/.exec(d.id),a=d.data()?.asset;if(m&&/^[\w-]+$/.test(a||''))now[m[1]]=a});
+P.db.then(db=>{if(!db)return;db.collection('fondos').onSnapshot(s=>{const now=none();s.docs.forEach(d=>{const m=/^f(\d+)$/.exec(d.id),a=d.data()?.asset;if(m&&m[1]<BGS.length&&/^[\w-]+$/.test(a||''))now[m[1]]=a});
  now.forEach(async(a,i)=>{if(a===known[i])return;const was=known[i];known[i]=a;if(!a){if(was&&orig[i])setBg(i,orig[i],null);return}if(mine[i]?.id===a)return;
   try{let u='/_blob/'+a;try{const r=await fetch(u);if(r.ok)u=URL.createObjectURL(await r.blob())}catch{}const im=await getImg(u);if(known[i]===a)setBg(i,im,{id:a})}catch{say('No pude cargar tu foto del fondo '+(i+1)+'.')}})},()=>{})});
 
